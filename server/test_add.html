@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Test add_report</title></head>
+<body>
+  <h2>Test add_report.php</h2>
+  <form method="POST" action="api/add_report.php">
+    <p>Name: <input name="username"></p>
+    <p>Category:
+      <select name="category">
+        <option>Needs Help</option>
+        <option>Feeding Spot</option>
+        <option>Up for Adoption</option>
+      </select>
+    </p>
+    <p>Description: <textarea name="description"></textarea></p>
+    <p>Latitude: <input name="latitude" value="3.0700"></p>
+    <p>Longitude: <input name="longitude" value="101.5040"></p>
+    <p>Device info: <input name="device_info" value="Test from browser"></p>
+    <button type="submit">Send</button>
+  </form>
+</body>
+</html>
