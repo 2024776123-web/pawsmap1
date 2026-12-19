@@ -15,8 +15,12 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.android.volley.NoConnectionError;
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
+import com.android.volley.ServerError;
+import com.android.volley.TimeoutError;
+import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.Volley;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -28,7 +32,10 @@ import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -44,7 +51,6 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private FusedLocationProviderClient locationClient;
     private RequestQueue requestQueue;
 
-    // Pelancar dialog "Allow location?" dan apa yang berlaku selepas pengguna menjawab
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 Boolean fine = result.get(Manifest.permission.ACCESS_FINE_LOCATION);
@@ -73,6 +79,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         locationClient = LocationServices.getFusedLocationProviderClient(this);
         requestQueue = Volley.newRequestQueue(this);
 
+        // Butang refresh: muat turun semula semua laporan dari server
+        FloatingActionButton fabRefresh = findViewById(R.id.fab_refresh);
+        fabRefresh.setOnClickListener(v -> loadReports(true));
+
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.map);
         if (mapFragment != null) {
@@ -84,13 +94,14 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     public void onMapReady(GoogleMap googleMap) {
         mMap = googleMap;
         mMap.getUiSettings().setZoomControlsEnabled(true);
+        mMap.setInfoWindowAdapter(new ReportInfoWindowAdapter(getLayoutInflater()));
 
         // Kedudukan awal sementara sebelum lokasi sebenar didapati
-        LatLng uitm = new LatLng(3.0698, 101.5037);
-        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(uitm, 14f));
+        LatLng start = new LatLng(3.0698, 101.5037);
+        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(start, 14f));
 
         checkLocationPermission();
-        loadReports();
+        loadReports(false);
     }
 
     // ---------- LOKASI SEMASA ----------
@@ -117,7 +128,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private void enableMyLocation() {
         if (mMap == null || !hasLocationPermission()) return;
 
-        mMap.setMyLocationEnabled(true);   // titik biru + butang "lokasi saya"
+        mMap.setMyLocationEnabled(true);
 
         locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                 .addOnSuccessListener(location -> {
@@ -130,21 +141,30 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 
     // ---------- MARKER DARI SERVER ----------
 
-    private void loadReports() {
+    private void loadReports(boolean showFeedback) {
         JsonArrayRequest request = new JsonArrayRequest(
                 Request.Method.GET,
                 REPORTS_URL,
                 null,
-                this::showReports,
-                error -> Toast.makeText(this,
-                        "Cannot load reports. Please check your internet connection.",
-                        Toast.LENGTH_LONG).show()
+                response -> {
+                    showReports(response);
+                    if (showFeedback) {
+                        Toast.makeText(this,
+                                "Map refreshed: " + response.length() + " reports",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                },
+                error -> Snackbar.make(findViewById(R.id.main), friendlyError(error),
+                                Snackbar.LENGTH_INDEFINITE)
+                        .setAction("Retry", v -> loadReports(true))
+                        .show()
         );
+        request.setShouldCache(false);   // sentiasa ambil data terkini, bukan salinan lama
         requestQueue.add(request);
     }
 
     private void showReports(JSONArray reports) {
-        mMap.clear();   // buang marker lama sebelum lukis yang baru
+        mMap.clear();
 
         for (int i = 0; i < reports.length(); i++) {
             try {
@@ -152,11 +172,14 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 String category = r.getString("category");
                 LatLng position = new LatLng(r.getDouble("latitude"), r.getDouble("longitude"));
 
-                mMap.addMarker(new MarkerOptions()
+                Marker marker = mMap.addMarker(new MarkerOptions()
                         .position(position)
                         .title(category)
-                        .snippet(r.getString("description") + " - " + r.getString("username"))
                         .icon(BitmapDescriptorFactory.defaultMarker(colourFor(category))));
+
+                if (marker != null) {
+                    marker.setTag(r);   // lekatkan data laporan pada marker untuk info window
+                }
             } catch (JSONException e) {
                 // Satu laporan rosak: langkau, teruskan dengan yang lain
             }
@@ -170,5 +193,17 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             case "Up for Adoption": return BitmapDescriptorFactory.HUE_GREEN;
             default:                return BitmapDescriptorFactory.HUE_AZURE;
         }
+    }
+
+    // Tukar ralat teknikal kepada mesej yang pengguna faham
+    private String friendlyError(VolleyError error) {
+        if (error instanceof NoConnectionError) {
+            return "Cannot connect to server. Please check your internet connection.";
+        } else if (error instanceof TimeoutError) {
+            return "Server is taking too long to respond. Please try again.";
+        } else if (error instanceof ServerError) {
+            return "Server error. Please try again later.";
+        }
+        return "Cannot load reports. Please try again.";
     }
 }
