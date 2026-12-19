@@ -43,6 +43,7 @@ import org.json.JSONObject;
 
 import android.content.Intent;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.appbar.MaterialToolbar;
 
 public class MainActivity extends AppCompatActivity implements OnMapReadyCallback {
 
@@ -85,6 +86,17 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
+        });
+
+        // Bar tajuk dengan nama app + menu About
+        MaterialToolbar toolbar = findViewById(R.id.toolbar_main);
+        toolbar.inflateMenu(R.menu.main_menu);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_about) {
+                startActivity(new Intent(this, AboutActivity.class));
+                return true;
+            }
+            return false;
         });
 
         locationClient = LocationServices.getFusedLocationProviderClient(this);
