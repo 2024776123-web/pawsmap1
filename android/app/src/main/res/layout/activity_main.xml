@@ -21,4 +21,12 @@
         android:contentDescription="Refresh map"
         app:srcCompat="@drawable/ic_refresh" />
 
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fab_report"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:text="Report a stray" />
+
 </FrameLayout>

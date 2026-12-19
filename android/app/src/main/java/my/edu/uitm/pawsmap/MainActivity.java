@@ -41,11 +41,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import android.content.Intent;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+
 public class MainActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     // Alamat API server. 10.0.2.2 = "localhost laptop" bila dilihat dari dalam emulator
-    private static final String REPORTS_URL =
-            "http://10.0.2.2/pawsmap1/server/api/get_reports.php";
+    private static final String REPORTS_URL = ApiConfig.BASE_URL + "get_reports.php";
 
     private GoogleMap mMap;
     private FusedLocationProviderClient locationClient;
@@ -61,6 +63,15 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                     Toast.makeText(this,
                             "Location permission is needed to show where you are",
                             Toast.LENGTH_LONG).show();
+                }
+            });
+
+
+    // Buka borang laporan; bila kembali dengan RESULT_OK, refresh peta
+    private final ActivityResultLauncher<Intent> reportLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    loadReports(true);
                 }
             });
 
@@ -82,6 +93,11 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         // Butang refresh: muat turun semula semua laporan dari server
         FloatingActionButton fabRefresh = findViewById(R.id.fab_refresh);
         fabRefresh.setOnClickListener(v -> loadReports(true));
+
+        // Butang "Report a stray": buka skrin borang
+        ExtendedFloatingActionButton fabReport = findViewById(R.id.fab_report);
+        fabReport.setOnClickListener(v ->
+                reportLauncher.launch(new Intent(this, ReportActivity.class)));
 
         SupportMapFragment mapFragment = (SupportMapFragment)
                 getSupportFragmentManager().findFragmentById(R.id.map);

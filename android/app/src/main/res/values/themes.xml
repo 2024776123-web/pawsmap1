@@ -1,9 +1,23 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Pawsmap" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+    <style name="Theme.Pawsmap" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Butang utama: coklat dengan tulisan putih -->
+        <item name="colorPrimary">@color/paw_brown</item>
+        <item name="colorOnPrimary">@color/white</item>
+
+        <!-- Butang terapung (FAB): kuning dengan ikon coklat -->
+        <item name="colorPrimaryContainer">@color/paw_yellow</item>
+        <item name="colorOnPrimaryContainer">@color/paw_brown_dark</item>
+
+        <item name="colorSecondary">@color/paw_brown</item>
+        <item name="colorSecondaryContainer">@color/paw_yellow_light</item>
+        <item name="colorOnSecondaryContainer">@color/paw_brown_dark</item>
+
+        <!-- Latar belakang & tulisan -->
+        <item name="android:colorBackground">@color/paw_cream</item>
+        <item name="colorOnBackground">@color/paw_brown_dark</item>
+        <item name="colorSurface">@color/paw_cream</item>
+        <item name="colorOnSurface">@color/paw_brown_dark</item>
     </style>
 
-    <style name="Theme.Pawsmap" parent="Base.Theme.Pawsmap" />
 </resources>

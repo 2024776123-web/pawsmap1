@@ -2,4 +2,11 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Tema PawsMap: kucing oren-putih -->
+    <color name="paw_yellow">#FFC94A</color>
+    <color name="paw_yellow_light">#FFF1C1</color>
+    <color name="paw_cream">#FFFBF0</color>
+    <color name="paw_brown">#6D4C41</color>
+    <color name="paw_brown_dark">#3E2723</color>
 </resources>
